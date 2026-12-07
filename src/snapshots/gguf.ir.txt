@@ -1,0 +1,132 @@
+Model {
+    ir_version: 3,
+    producer_name: "GGUF",
+    producer_version: "v3",
+    domain: "llama",
+    model_version: 3,
+    doc_string: "",
+    opsets: [
+        Opset {
+            domain: "gguf.llama",
+            version: 3,
+        },
+    ],
+    graph: Graph {
+        name: "Tiny-Llama",
+        doc_string: "",
+        nodes: [
+            Node {
+                name: "token_embd",
+                op_type: "Embedding",
+                domain: "",
+                inputs: [
+                    "token_embd.weight",
+                ],
+                outputs: [
+                    "token_embd:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "general.architecture",
+                        value: "\"llama\"",
+                    },
+                    Attribute {
+                        name: "general.name",
+                        value: "\"Tiny-Llama\"",
+                    },
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "f16[4096,32000]",
+                    },
+                ],
+            },
+            Node {
+                name: "blk.0.attn_q",
+                op_type: "Attention",
+                domain: "",
+                inputs: [
+                    "token_embd:out",
+                    "blk.0.attn_q.weight",
+                ],
+                outputs: [
+                    "blk.0.attn_q:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "q4_k[4096,4096]",
+                    },
+                ],
+            },
+            Node {
+                name: "output",
+                op_type: "Linear",
+                domain: "",
+                inputs: [
+                    "blk.0.attn_q:out",
+                    "output.weight",
+                ],
+                outputs: [
+                    "output:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "q6_k[4096,32000]",
+                    },
+                ],
+            },
+        ],
+        inputs: [],
+        outputs: [
+            ValueInfo {
+                name: "output:out",
+                type_text: "q6_k[4096,32000]",
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "token_embd.weight",
+                type_text: "f16[4096,32000]",
+                external: false,
+            },
+            TensorInfo {
+                name: "blk.0.attn_q.weight",
+                type_text: "q4_k[4096,4096]",
+                external: false,
+            },
+            TensorInfo {
+                name: "output.weight",
+                type_text: "q6_k[4096,32000]",
+                external: false,
+            },
+        ],
+        value_info: [
+            ValueInfo {
+                name: "token_embd:out",
+                type_text: "f16[4096,32000]",
+            },
+            ValueInfo {
+                name: "blk.0.attn_q:out",
+                type_text: "q4_k[4096,4096]",
+            },
+            ValueInfo {
+                name: "output:out",
+                type_text: "q6_k[4096,32000]",
+            },
+        ],
+    },
+    functions: [],
+}

@@ -1,0 +1,63 @@
+Model {
+    ir_version: 3,
+    producer_name: "Keras HDF5",
+    producer_version: "h5",
+    domain: "keras",
+    model_version: 1,
+    doc_string: "class_name=Sequential",
+    opsets: [
+        Opset {
+            domain: "keras",
+            version: 3,
+        },
+    ],
+    graph: Graph {
+        name: "h5_net",
+        doc_string: "",
+        nodes: [
+            Node {
+                name: "fc1",
+                op_type: "Dense",
+                domain: "keras",
+                inputs: [
+                    "fc1_input",
+                ],
+                outputs: [
+                    "fc1",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "units",
+                        value: "64",
+                    },
+                ],
+            },
+        ],
+        inputs: [
+            ValueInfo {
+                name: "fc1_input",
+                type_text: "f32[1,128]",
+            },
+        ],
+        outputs: [
+            ValueInfo {
+                name: "fc1",
+                type_text: "",
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "fc1/kernel",
+                type_text: "tensor",
+                external: false,
+            },
+            TensorInfo {
+                name: "fc1/bias",
+                type_text: "tensor",
+                external: false,
+            },
+        ],
+        value_info: [],
+    },
+    functions: [],
+}

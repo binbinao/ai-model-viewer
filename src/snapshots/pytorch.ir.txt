@@ -1,0 +1,93 @@
+Model {
+    ir_version: 1,
+    producer_name: "PyTorch",
+    producer_version: "v3",
+    domain: "pytorch",
+    model_version: 1,
+    doc_string: "",
+    opsets: [
+        Opset {
+            domain: "pytorch",
+            version: 1,
+        },
+    ],
+    graph: Graph {
+        name: "state_dict",
+        doc_string: "",
+        nodes: [
+            Node {
+                name: "conv1",
+                op_type: "Conv",
+                domain: "",
+                inputs: [
+                    "conv1.weight",
+                ],
+                outputs: [
+                    "conv1:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "f32[16,3,3,3]",
+                    },
+                ],
+            },
+            Node {
+                name: "fc",
+                op_type: "Linear",
+                domain: "",
+                inputs: [
+                    "conv1:out",
+                    "fc.weight",
+                ],
+                outputs: [
+                    "fc:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "f32[10,16]",
+                    },
+                ],
+            },
+        ],
+        inputs: [],
+        outputs: [
+            ValueInfo {
+                name: "fc:out",
+                type_text: "f32[10,16]",
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "conv1.weight",
+                type_text: "f32[16,3,3,3]",
+                external: false,
+            },
+            TensorInfo {
+                name: "fc.weight",
+                type_text: "f32[10,16]",
+                external: false,
+            },
+        ],
+        value_info: [
+            ValueInfo {
+                name: "conv1:out",
+                type_text: "f32[16,3,3,3]",
+            },
+            ValueInfo {
+                name: "fc:out",
+                type_text: "f32[10,16]",
+            },
+        ],
+    },
+    functions: [],
+}

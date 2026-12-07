@@ -12,6 +12,8 @@ pub mod safetensors;
 pub mod tf_pb;
 pub mod tflite;
 mod zip_read;
+#[cfg(test)]
+mod golden;
 
 pub use cli::run;
 pub use onnx::{parse_model, Model, OnnxError};

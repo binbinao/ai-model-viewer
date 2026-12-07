@@ -1,0 +1,8 @@
+graph tiny_seq
+ir 3  producer Keras 3.5.0
+opset keras:3
+inputs 1   initializers 0   nodes 2   outputs 1
+  in   img_in float32[1,28,28,1]
+  out dense_out 
+  Conv2D conv2d_1
+  Dense dense_out

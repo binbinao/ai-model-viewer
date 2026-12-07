@@ -1,0 +1,33 @@
+Model {
+    ir_version: 3,
+    producer_name: "TFLite",
+    producer_version: "v3",
+    domain: "tflite",
+    model_version: 3,
+    doc_string: "",
+    opsets: [
+        Opset {
+            domain: "tflite",
+            version: 3,
+        },
+    ],
+    graph: Graph {
+        name: "tfl_net",
+        doc_string: "",
+        nodes: [
+            Node {
+                name: "op_0",
+                op_type: "CONV_2D",
+                domain: "",
+                inputs: [],
+                outputs: [],
+                attributes: [],
+            },
+        ],
+        inputs: [],
+        outputs: [],
+        initializers: [],
+        value_info: [],
+    },
+    functions: [],
+}

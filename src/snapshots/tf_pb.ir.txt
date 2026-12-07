@@ -1,0 +1,66 @@
+Model {
+    ir_version: 1,
+    producer_name: "TensorFlow",
+    producer_version: "GraphDef",
+    domain: "tensorflow",
+    model_version: 0,
+    doc_string: "",
+    opsets: [
+        Opset {
+            domain: "tf",
+            version: 1,
+        },
+    ],
+    graph: Graph {
+        name: "GraphDef",
+        doc_string: "",
+        nodes: [
+            Node {
+                name: "matmul",
+                op_type: "MatMul",
+                domain: "",
+                inputs: [
+                    "x",
+                    "w",
+                ],
+                outputs: [
+                    "matmul",
+                ],
+                attributes: [],
+            },
+            Node {
+                name: "y",
+                op_type: "Relu",
+                domain: "",
+                inputs: [
+                    "matmul",
+                ],
+                outputs: [
+                    "y",
+                ],
+                attributes: [],
+            },
+        ],
+        inputs: [
+            ValueInfo {
+                name: "x",
+                type_text: "",
+            },
+        ],
+        outputs: [
+            ValueInfo {
+                name: "y",
+                type_text: "",
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "w",
+                type_text: "",
+                external: false,
+            },
+        ],
+        value_info: [],
+    },
+    functions: [],
+}

@@ -1,0 +1,159 @@
+Model {
+    ir_version: 1,
+    producer_name: "Safetensors",
+    producer_version: "pt",
+    domain: "safetensors",
+    model_version: 1,
+    doc_string: "format=pt",
+    opsets: [
+        Opset {
+            domain: "safetensors",
+            version: 1,
+        },
+    ],
+    graph: Graph {
+        name: "safetensors",
+        doc_string: "",
+        nodes: [
+            Node {
+                name: "model.embed_tokens",
+                op_type: "Embedding",
+                domain: "",
+                inputs: [
+                    "model.embed_tokens.weight",
+                ],
+                outputs: [
+                    "model.embed_tokens:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "meta.format",
+                        value: "pt",
+                    },
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "f16[32000,4096]",
+                    },
+                ],
+            },
+            Node {
+                name: "model.layers.0.mlp",
+                op_type: "MLP",
+                domain: "",
+                inputs: [
+                    "model.embed_tokens:out",
+                    "model.layers.0.mlp.up_proj.weight",
+                ],
+                outputs: [
+                    "model.layers.0.mlp:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "up_proj.weight",
+                        value: "f16[11008,4096]",
+                    },
+                ],
+            },
+            Node {
+                name: "model.layers.0.self_attn",
+                op_type: "Attention",
+                domain: "",
+                inputs: [
+                    "model.layers.0.mlp:out",
+                    "model.layers.0.self_attn.q_proj.weight",
+                ],
+                outputs: [
+                    "model.layers.0.self_attn:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "q_proj.weight",
+                        value: "f16[4096,4096]",
+                    },
+                ],
+            },
+            Node {
+                name: "lm_head",
+                op_type: "Linear",
+                domain: "",
+                inputs: [
+                    "model.layers.0.self_attn:out",
+                    "lm_head.weight",
+                ],
+                outputs: [
+                    "lm_head:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "f16[32000,4096]",
+                    },
+                ],
+            },
+        ],
+        inputs: [],
+        outputs: [
+            ValueInfo {
+                name: "lm_head:out",
+                type_text: "f16[32000,4096]",
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "lm_head.weight",
+                type_text: "f16[32000,4096]",
+                external: false,
+            },
+            TensorInfo {
+                name: "model.embed_tokens.weight",
+                type_text: "f16[32000,4096]",
+                external: false,
+            },
+            TensorInfo {
+                name: "model.layers.0.mlp.up_proj.weight",
+                type_text: "f16[11008,4096]",
+                external: false,
+            },
+            TensorInfo {
+                name: "model.layers.0.self_attn.q_proj.weight",
+                type_text: "f16[4096,4096]",
+                external: false,
+            },
+        ],
+        value_info: [
+            ValueInfo {
+                name: "model.embed_tokens:out",
+                type_text: "f16[32000,4096]",
+            },
+            ValueInfo {
+                name: "model.layers.0.mlp:out",
+                type_text: "f16[11008,4096]",
+            },
+            ValueInfo {
+                name: "model.layers.0.self_attn:out",
+                type_text: "f16[4096,4096]",
+            },
+            ValueInfo {
+                name: "lm_head:out",
+                type_text: "f16[32000,4096]",
+            },
+        ],
+    },
+    functions: [],
+}

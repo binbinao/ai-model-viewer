@@ -1,0 +1,9 @@
+graph safetensors
+ir 1  producer Safetensors pt
+opset safetensors:1
+inputs 0   initializers 4   nodes 4   outputs 1
+  out lm_head:out f16[32000,4096]
+  Embedding model.embed_tokens
+  MLP model.layers.0.mlp
+  Attention model.layers.0.self_attn
+  Linear lm_head

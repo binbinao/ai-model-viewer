@@ -1,0 +1,81 @@
+Model {
+    ir_version: 3,
+    producer_name: "Keras",
+    producer_version: "3.5.0",
+    domain: "keras",
+    model_version: 1,
+    doc_string: "class_name=Sequential",
+    opsets: [
+        Opset {
+            domain: "keras",
+            version: 3,
+        },
+    ],
+    graph: Graph {
+        name: "tiny_seq",
+        doc_string: "",
+        nodes: [
+            Node {
+                name: "conv2d_1",
+                op_type: "Conv2D",
+                domain: "keras",
+                inputs: [
+                    "img_in",
+                ],
+                outputs: [
+                    "conv2d_1",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "activation",
+                        value: "\"relu\"",
+                    },
+                    Attribute {
+                        name: "filters",
+                        value: "16",
+                    },
+                    Attribute {
+                        name: "kernel_size",
+                        value: "[3, 3]",
+                    },
+                ],
+            },
+            Node {
+                name: "dense_out",
+                op_type: "Dense",
+                domain: "keras",
+                inputs: [
+                    "conv2d_1",
+                ],
+                outputs: [
+                    "dense_out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "activation",
+                        value: "\"softmax\"",
+                    },
+                    Attribute {
+                        name: "units",
+                        value: "10",
+                    },
+                ],
+            },
+        ],
+        inputs: [
+            ValueInfo {
+                name: "img_in",
+                type_text: "float32[1,28,28,1]",
+            },
+        ],
+        outputs: [
+            ValueInfo {
+                name: "dense_out",
+                type_text: "",
+            },
+        ],
+        initializers: [],
+        value_info: [],
+    },
+    functions: [],
+}

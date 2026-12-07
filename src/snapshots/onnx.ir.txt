@@ -1,0 +1,75 @@
+Model {
+    ir_version: 9,
+    producer_name: "ai-model-viewer-test",
+    producer_version: "",
+    domain: "",
+    model_version: 0,
+    doc_string: "",
+    opsets: [
+        Opset {
+            domain: "",
+            version: 18,
+        },
+    ],
+    graph: Graph {
+        name: "tiny",
+        doc_string: "",
+        nodes: [
+            Node {
+                name: "relu1",
+                op_type: "Relu",
+                domain: "",
+                inputs: [
+                    "x",
+                ],
+                outputs: [
+                    "h",
+                ],
+                attributes: [],
+            },
+            Node {
+                name: "add1",
+                op_type: "Add",
+                domain: "",
+                inputs: [
+                    "h",
+                    "w",
+                ],
+                outputs: [
+                    "y",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "axis",
+                        value: "1",
+                    },
+                ],
+            },
+        ],
+        inputs: [
+            ValueInfo {
+                name: "x",
+                type_text: "f32[1,4]",
+            },
+            ValueInfo {
+                name: "w",
+                type_text: "f32[4]",
+            },
+        ],
+        outputs: [
+            ValueInfo {
+                name: "y",
+                type_text: "f32[1,4]",
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "w",
+                type_text: "f32[4]",
+                external: false,
+            },
+        ],
+        value_info: [],
+    },
+    functions: [],
+}

@@ -1,0 +1,9 @@
+graph tiny
+ir 9  producer ai-model-viewer-test 
+opset ai.onnx:18
+inputs 2   initializers 1   nodes 2   outputs 1
+  in   x f32[1,4]
+  init w f32[4]
+  out y f32[1,4]
+  Relu relu1
+  Add add1
