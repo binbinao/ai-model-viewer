@@ -4,7 +4,7 @@
 //! tensor info directory without reading the aligned weight payload.
 
 use crate::hierarchy::build_hierarchy_graph;
-use crate::ir::{Attribute, Model, Opset, TensorInfo};
+use crate::ir::{model_metadata, Attribute, DType, Format, Model, Shape, TensorInfo, TensorType};
 
 pub fn looks_like_gguf(bytes: &[u8]) -> bool {
     bytes.len() >= 4 && &bytes[..4] == b"GGUF"
@@ -75,11 +75,13 @@ pub fn parse_gguf(bytes: &[u8]) -> Result<Model, String> {
         }
         let ggml_type = cur.u32()?;
         let _offset = cur.u64()?;
-        let dtype = ggml_type_name(ggml_type);
-        let type_text = format!("{dtype}[{}]", dims.join(","));
+        let tensor_type = TensorType::new(
+            DType::parse(ggml_type_name(ggml_type)),
+            Some(Shape::from_text(&dims)),
+        );
         tensors.push(TensorInfo {
             name,
-            type_text,
+            tensor_type,
             external: false,
         });
     }
@@ -94,28 +96,26 @@ pub fn parse_gguf(bytes: &[u8]) -> Result<Model, String> {
 
     let graph = build_hierarchy_graph(graph_name, tensors, meta_attrs);
 
-    Ok(Model {
-        ir_version: version as i64,
-        producer_name: "GGUF".into(),
-        producer_version: format!("v{version}"),
-        domain: if arch.is_empty() {
-            "ggml".into()
-        } else {
-            arch.clone()
-        },
-        model_version: version as i64,
-        doc_string: String::new(),
-        opsets: vec![Opset {
-            domain: if arch.is_empty() {
-                "gguf".into()
-            } else {
-                format!("gguf.{arch}")
-            },
-            version: version as i64,
-        }],
+    let opsets_text = if arch.is_empty() {
+        format!("gguf:{version}")
+    } else {
+        format!("gguf.{arch}:{version}")
+    };
+    let mut extra = vec![Attribute::new(
+        "domain",
+        if arch.is_empty() { "ggml".to_string() } else { arch.clone() },
+    )];
+    if !arch.is_empty() {
+        extra.push(Attribute::new("architecture", arch.clone()));
+    }
+    extra.push(Attribute::new("model_version", version.to_string()));
+    Ok(Model::new(
+        Format::Gguf,
+        "GGUF",
+        format!("v{version}"),
+        model_metadata(version as i64, opsets_text, extra, Vec::new()),
         graph,
-        functions: Vec::new(),
-    })
+    ))
 }
 
 fn ggml_type_name(code: u32) -> &'static str {
@@ -316,6 +316,9 @@ mod tests {
         assert_eq!(model.producer_name, "GGUF");
         assert_eq!(model.graph.name, "Tiny-Llama");
         assert_eq!(model.graph.initializers.len(), 3);
-        assert_eq!(model.graph.initializers[1].type_text, "q4_k[4096,4096]");
+        assert_eq!(
+            model.graph.initializers[1].type_text(),
+            "q4_k[4096,4096]"
+        );
     }
 }

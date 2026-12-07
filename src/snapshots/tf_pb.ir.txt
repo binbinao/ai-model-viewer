@@ -1,19 +1,29 @@
 Model {
-    ir_version: 1,
+    format: Tensorflow,
     producer_name: "TensorFlow",
     producer_version: "GraphDef",
-    domain: "tensorflow",
-    model_version: 0,
-    doc_string: "",
-    opsets: [
-        Opset {
-            domain: "tf",
-            version: 1,
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "1",
+        },
+        Attribute {
+            name: "opsets",
+            value: "tf:1",
+        },
+        Attribute {
+            name: "domain",
+            value: "tensorflow",
+        },
+        Attribute {
+            name: "model_version",
+            value: "0",
         },
     ],
     graph: Graph {
         name: "GraphDef",
         doc_string: "",
+        kind: Operator,
         nodes: [
             Node {
                 name: "matmul",
@@ -27,6 +37,12 @@ Model {
                     "matmul",
                 ],
                 attributes: [],
+                metadata: [
+                    Attribute {
+                        name: "device",
+                        value: "/device:CPU:0",
+                    },
+                ],
             },
             Node {
                 name: "y",
@@ -39,28 +55,43 @@ Model {
                     "y",
                 ],
                 attributes: [],
+                metadata: [],
             },
         ],
         inputs: [
             ValueInfo {
                 name: "x",
-                type_text: "",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "",
+                    ),
+                    shape: None,
+                },
             },
         ],
         outputs: [
             ValueInfo {
                 name: "y",
-                type_text: "",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "",
+                    ),
+                    shape: None,
+                },
             },
         ],
         initializers: [
             TensorInfo {
                 name: "w",
-                type_text: "",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "",
+                    ),
+                    shape: None,
+                },
                 external: false,
             },
         ],
         value_info: [],
     },
-    functions: [],
 }

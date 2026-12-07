@@ -8,7 +8,10 @@
 
 use crate::hierarchy::build_hierarchy_graph;
 use crate::json::{parse_json, JsonValue};
-use crate::ir::{Attribute, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
+use crate::ir::{
+    model_metadata, Attribute, DType, Format, Graph, GraphKind, Model, Node, Shape, TensorInfo,
+    TensorType, ValueInfo,
+};
 use crate::zip_read::{list_zip_entries, looks_like_zip, read_zip_entry, ZipEntryInfo};
 
 const HDF5_MAGIC: &[u8; 8] = b"\x89HDF\r\n\x1a\n";
@@ -125,7 +128,7 @@ fn parse_keras_config_str(
             .map(str::to_string)
             .unwrap_or_else(|| format!("layer_{idx}"));
 
-        let shape_text = l_cfg
+        let shape_text: TensorType = l_cfg
             .and_then(|c| {
                 c.get("batch_shape")
                     .or_else(|| c.get("batch_input_shape"))
@@ -144,14 +147,14 @@ fn parse_keras_config_str(
                 let dt = l_cfg
                     .and_then(|c| c.get_str("dtype"))
                     .unwrap_or("f32");
-                format!("{dt}[{}]", dims.join(","))
+                TensorType::new(DType::parse(dt), Some(Shape::from_text(&dims)))
             })
-            .unwrap_or_default();
+            .unwrap_or_else(|| TensorType::opaque(""));
 
         if l_class == "InputLayer" {
             inputs.push(ValueInfo {
                 name: l_name.clone(),
-                type_text: shape_text,
+                tensor_type: shape_text,
             });
             prev_output = Some(l_name);
             continue;
@@ -167,7 +170,7 @@ fn parse_keras_config_str(
                 let in_name = format!("{l_name}_input");
                 inputs.push(ValueInfo {
                     name: in_name.clone(),
-                    type_text: shape_text.clone(),
+                    tensor_type: shape_text.clone(),
                 });
                 node_inputs.push(in_name);
             } else if let Some(prev) = &prev_output {
@@ -209,6 +212,7 @@ fn parse_keras_config_str(
             inputs: node_inputs,
             outputs: vec![l_name],
             attributes,
+            metadata: Vec::new(),
         });
     }
 
@@ -219,7 +223,7 @@ fn parse_keras_config_str(
         for name in out_names {
             outputs.push(ValueInfo {
                 name,
-                type_text: String::new(),
+                tensor_type: TensorType::opaque(""),
             });
         }
     }
@@ -227,33 +231,35 @@ fn parse_keras_config_str(
         if let Some(last) = prev_output {
             outputs.push(ValueInfo {
                 name: last,
-                type_text: String::new(),
+                tensor_type: TensorType::opaque(""),
             });
         }
     }
 
-    Ok(Model {
-        ir_version: 3,
-        producer_name: producer.to_string(),
-        producer_version: version.to_string(),
-        domain: "keras".into(),
-        model_version: 1,
-        doc_string: format!("class_name={class_name}"),
-        opsets: vec![Opset {
-            domain: "keras".into(),
-            version: 3,
-        }],
-        graph: Graph {
+    Ok(Model::new(
+        Format::Keras,
+        producer,
+        version,
+        model_metadata(
+            3,
+            "keras:3",
+            vec![
+                Attribute::new("doc_string", format!("class_name={class_name}")),
+                Attribute::new("model_version", "1"),
+            ],
+            Vec::new(),
+        ),
+        Graph {
             name: graph_name,
             doc_string: String::new(),
+            kind: GraphKind::Operator,
             nodes,
             inputs,
             outputs,
             initializers: Vec::new(),
             value_info: Vec::new(),
         },
-        functions: Vec::new(),
-    })
+    ))
 }
 
 fn collect_inbound_names(items: &[JsonValue], out: &mut Vec<String>) {
@@ -320,20 +326,13 @@ fn parse_hdf5(bytes: &[u8]) -> Result<Model, String> {
     // 2. Pure HDF5 weights file (`model.save_weights('w.h5')` or general HDF5 dataset container)
     let tensors = scan_hdf5_tensors(bytes);
     let graph = build_hierarchy_graph("hdf5".into(), tensors, Vec::new());
-    Ok(Model {
-        ir_version: 1,
-        producer_name: "HDF5".into(),
-        producer_version: "v1".into(),
-        domain: "hdf5".into(),
-        model_version: 1,
-        doc_string: String::new(),
-        opsets: vec![Opset {
-            domain: "hdf5".into(),
-            version: 1,
-        }],
+    Ok(Model::new(
+        Format::Hdf5,
+        "HDF5",
+        "v1",
+        model_metadata(1, "hdf5:1", vec![Attribute::new("model_version", "1")], Vec::new()),
         graph,
-        functions: Vec::new(),
-    })
+    ))
 }
 
 /// Locate embedded Keras `{"class_name": ..., "config": ...}` JSON inside an HDF5 binary.
@@ -413,7 +412,7 @@ fn scan_hdf5_tensors(bytes: &[u8]) -> Vec<TensorInfo> {
                     if looks_like_tensor_symbol(s) && seen.insert(s.to_string()) {
                         out.push(TensorInfo {
                             name: s.trim_end_matches(":0").to_string(),
-                            type_text: "tensor".into(),
+                            tensor_type: TensorType::opaque("tensor"),
                             external: false,
                         });
                     }

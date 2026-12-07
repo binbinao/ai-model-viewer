@@ -182,26 +182,15 @@ pub fn render_text(model: &crate::ir::Model) -> String {
         model.graph.name.as_str()
     };
     lines.push(format!("graph {name}"));
+    let ir = model.metadata_value("ir_version").unwrap_or("0");
     lines.push(format!(
-        "ir {}  producer {} {}",
-        model.ir_version,
+        "ir {ir}  producer {} {}",
         dash(&model.producer_name),
         model.producer_version
     ));
-    if !model.opsets.is_empty() {
-        let opsets: Vec<String> = model
-            .opsets
-            .iter()
-            .map(|opset| {
-                let domain = if opset.domain.is_empty() {
-                    "ai.onnx"
-                } else {
-                    opset.domain.as_str()
-                };
-                format!("{domain}:{}", opset.version)
-            })
-            .collect();
-        lines.push(format!("opset {}", opsets.join("  ")));
+    let opsets = model.metadata_value("opsets").unwrap_or("");
+    if !opsets.is_empty() {
+        lines.push(format!("opset {opsets}"));
     }
     lines.push(format!(
         "inputs {}   initializers {}   nodes {}   outputs {}",
@@ -221,10 +210,10 @@ pub fn render_text(model: &crate::ir::Model) -> String {
         } else {
             "in  "
         };
-        lines.push(format!("  {role} {} {}", input.name, input.type_text));
+        lines.push(format!("  {role} {} {}", input.name, input.type_text()));
     }
     for output in &model.graph.outputs {
-        lines.push(format!("  out {} {}", output.name, output.type_text));
+        lines.push(format!("  out {} {}", output.name, output.type_text()));
     }
     for node in &model.graph.nodes {
         let name = if node.name.is_empty() {
@@ -234,15 +223,15 @@ pub fn render_text(model: &crate::ir::Model) -> String {
         };
         lines.push(format!("  {}{name}", dash(&node.op_type)));
     }
-    if !model.functions.is_empty() {
-        lines.push(format!("functions {}", model.functions.len()));
-        for function in &model.functions {
-            lines.push(format!(
-                "  fn {} {} ({} nodes)",
-                dash(&function.domain),
-                dash(&function.name),
-                function.node_count
-            ));
+    let functions: Vec<&crate::ir::Attribute> = model
+        .metadata
+        .iter()
+        .filter(|a| a.name == "function")
+        .collect();
+    if !functions.is_empty() {
+        lines.push(format!("functions {}", functions.len()));
+        for function in functions {
+            lines.push(format!("  fn {}", function.value));
         }
     }
     lines.join("\n")

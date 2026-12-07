@@ -1,19 +1,29 @@
 Model {
-    ir_version: 3,
+    format: Keras,
     producer_name: "Keras HDF5",
     producer_version: "h5",
-    domain: "keras",
-    model_version: 1,
-    doc_string: "class_name=Sequential",
-    opsets: [
-        Opset {
-            domain: "keras",
-            version: 3,
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "3",
+        },
+        Attribute {
+            name: "opsets",
+            value: "keras:3",
+        },
+        Attribute {
+            name: "doc_string",
+            value: "class_name=Sequential",
+        },
+        Attribute {
+            name: "model_version",
+            value: "1",
         },
     ],
     graph: Graph {
         name: "h5_net",
         doc_string: "",
+        kind: Operator,
         nodes: [
             Node {
                 name: "fc1",
@@ -31,33 +41,62 @@ Model {
                         value: "64",
                     },
                 ],
+                metadata: [],
             },
         ],
         inputs: [
             ValueInfo {
                 name: "fc1_input",
-                type_text: "f32[1,128]",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    1,
+                                ),
+                                Fixed(
+                                    128,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
             },
         ],
         outputs: [
             ValueInfo {
                 name: "fc1",
-                type_text: "",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "",
+                    ),
+                    shape: None,
+                },
             },
         ],
         initializers: [
             TensorInfo {
                 name: "fc1/kernel",
-                type_text: "tensor",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "tensor",
+                    ),
+                    shape: None,
+                },
                 external: false,
             },
             TensorInfo {
                 name: "fc1/bias",
-                type_text: "tensor",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "tensor",
+                    ),
+                    shape: None,
+                },
                 external: false,
             },
         ],
         value_info: [],
     },
-    functions: [],
 }

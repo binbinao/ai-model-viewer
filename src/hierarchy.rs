@@ -3,7 +3,7 @@
 //! Groups flat tensor names like `model.layers.0.self_attn.q_proj.weight` into
 //! topological module nodes and connects sequential blocks into a readable graph.
 
-use crate::ir::{Attribute, Graph, Node, TensorInfo, ValueInfo};
+use crate::ir::{Attribute, Graph, GraphKind, Node, TensorInfo, TensorType, ValueInfo};
 
 /// Synthesize an operator graph from a list of named weight tensors by grouping
 /// them along hierarchical prefixes and linking sequential blocks.
@@ -16,6 +16,7 @@ pub fn build_hierarchy_graph(
         return Graph {
             name: graph_name,
             doc_string: String::new(),
+            kind: GraphKind::Module,
             nodes: vec![Node {
                 name: "empty".into(),
                 op_type: "Checkpoint".into(),
@@ -23,6 +24,7 @@ pub fn build_hierarchy_graph(
                 inputs: Vec::new(),
                 outputs: Vec::new(),
                 attributes: extra_metadata,
+                metadata: Vec::new(),
             }],
             inputs: Vec::new(),
             outputs: Vec::new(),
@@ -65,7 +67,7 @@ pub fn build_hierarchy_graph(
         let out_name = format!("{prefix}:out");
         value_info.push(ValueInfo {
             name: out_name.clone(),
-            type_text: summarize_group_shapes(member_indices, &tensors),
+            tensor_type: summarize_group_shapes(member_indices, &tensors),
         });
         prev_activation = Some(out_name.clone());
 
@@ -89,7 +91,7 @@ pub fn build_hierarchy_graph(
                 .unwrap_or(t.name.as_str());
             attributes.push(Attribute {
                 name: leaf.to_string(),
-                value: t.type_text.clone(),
+                value: t.type_text(),
             });
         }
 
@@ -100,6 +102,7 @@ pub fn build_hierarchy_graph(
             inputs,
             outputs: vec![out_name],
             attributes,
+            metadata: Vec::new(),
         });
     }
 
@@ -107,17 +110,18 @@ pub fn build_hierarchy_graph(
     if let Some(last_out) = prev_activation {
         let last_type = value_info
             .last()
-            .map(|v| v.type_text.clone())
-            .unwrap_or_default();
+            .map(|v| v.tensor_type.clone())
+            .unwrap_or_else(|| TensorType::opaque(""));
         outputs.push(ValueInfo {
             name: last_out,
-            type_text: last_type,
+            tensor_type: last_type,
         });
     }
 
     Graph {
         name: graph_name,
         doc_string: String::new(),
+        kind: GraphKind::Module,
         nodes,
         inputs: Vec::new(),
         outputs,
@@ -191,7 +195,7 @@ fn infer_module_type(prefix: &str, indices: &[usize], tensors: &[TensorInfo]) ->
         "Block".into()
     } else if indices.len() == 1 {
         let t = &tensors[indices[0]];
-        if t.type_text.contains(',') {
+        if t.type_text().contains(',') {
             "Parameter".into()
         } else {
             "Vector".into()
@@ -201,11 +205,11 @@ fn infer_module_type(prefix: &str, indices: &[usize], tensors: &[TensorInfo]) ->
     }
 }
 
-fn summarize_group_shapes(indices: &[usize], tensors: &[TensorInfo]) -> String {
+fn summarize_group_shapes(indices: &[usize], tensors: &[TensorInfo]) -> TensorType {
     if let Some(&first) = indices.first() {
-        tensors[first].type_text.clone()
+        tensors[first].tensor_type.clone()
     } else {
-        String::new()
+        TensorType::opaque("")
     }
 }
 

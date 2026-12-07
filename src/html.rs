@@ -70,24 +70,14 @@ pub fn render_html(model: &Model, scene: &Scene) -> String {
             escape(&model.producer_version)
         )
     };
-    let opsets = model
-        .opsets
-        .iter()
-        .map(|opset| {
-            let domain = if opset.domain.is_empty() {
-                "ai.onnx".to_string()
-            } else {
-                opset.domain.clone()
-            };
-            format!("{}:{}", escape(&domain), opset.version)
-        })
-        .collect::<Vec<_>>()
-        .join("  ");
-    let functions = if model.functions.is_empty() {
+    let opsets = model.metadata_value("opsets").unwrap_or("");
+    let function_count = model.metadata_count("function");
+    let functions = if function_count == 0 {
         String::new()
     } else {
-        format!(" · functions {}", model.functions.len())
+        format!(" · functions {function_count}")
     };
+    let ir = model.metadata_value("ir_version").unwrap_or("0");
 
     format!(
         r##"<!DOCTYPE html>
@@ -572,7 +562,7 @@ window.addEventListener("load", fit);
 </html>
 "##,
         title = escape(&title),
-        ir = model.ir_version,
+        ir = ir,
         nodes = model.graph.nodes.len(),
         inits = model.graph.initializers.len(),
         functions = functions,
@@ -584,7 +574,7 @@ window.addEventListener("load", fit);
         opsets = if opsets.is_empty() {
             String::new()
         } else {
-            format!(" · {opsets}")
+            format!(" · {}", escape(opsets))
         },
         op_badges = op_badges,
         hint = "点击画布中的算子或张量节点查看输入、输出、权重和属性详情。使用鼠标滚轮或触控板缩放，按住画布拖动，双击空白处适配窗口。",

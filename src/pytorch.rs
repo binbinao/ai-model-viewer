@@ -7,7 +7,10 @@
 //! 2. Legacy binary tensor stream files (`.pt` / `.bin`)
 
 use crate::hierarchy::build_hierarchy_graph;
-use crate::ir::{Attribute, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
+use crate::ir::{
+    model_metadata, Attribute, DType, Format, Graph, GraphKind, Model, Node, Shape, TensorInfo,
+    TensorType, ValueInfo,
+};
 use crate::zip_read::{list_zip_entries, looks_like_zip, read_zip_entry, ZipEntryInfo};
 use std::collections::HashMap;
 
@@ -32,20 +35,13 @@ pub fn parse_pytorch(bytes: &[u8]) -> Result<Model, String> {
     if looks_like_pt_stream(bytes) {
         let tensors = decode_pt_tensor_stream(bytes)?;
         let graph = build_hierarchy_graph("pytorch".into(), tensors, Vec::new());
-        return Ok(Model {
-            ir_version: 2,
-            producer_name: "PyTorch".into(),
-            producer_version: "checkpoint".into(),
-            domain: "pytorch".into(),
-            model_version: 1,
-            doc_string: String::new(),
-            opsets: vec![Opset {
-                domain: "aten".into(),
-                version: 1,
-            }],
+        return Ok(Model::new(
+            Format::Pytorch,
+            "PyTorch",
+            "checkpoint",
+            model_metadata(2, "aten:1", vec![Attribute::new("model_version", "1")], Vec::new()),
             graph,
-            functions: Vec::new(),
-        });
+        ));
     }
     Err("不是有效的 PyTorch / TorchScript 文件".into())
 }
@@ -97,20 +93,18 @@ pub fn parse_pytorch_zip(bytes: &[u8], entries: &[ZipEntryInfo]) -> Result<Model
             if graph.name.is_empty() {
                 graph.name = "TorchScript".into();
             }
-            return Ok(Model {
-                ir_version: 1,
-                producer_name: "TorchScript".into(),
-                producer_version: version_text,
-                domain: "aten".into(),
-                model_version: 1,
-                doc_string: String::new(),
-                opsets: vec![Opset {
-                    domain: "aten".into(),
-                    version: 1,
-                }],
+            return Ok(Model::new(
+                Format::Pytorch,
+                "TorchScript",
+                version_text,
+                model_metadata(
+                    1,
+                    "aten:1",
+                    vec![Attribute::new("domain", "aten")],
+                    Vec::new(),
+                ),
                 graph,
-                functions: Vec::new(),
-            });
+            ));
         }
     }
 
@@ -120,7 +114,7 @@ pub fn parse_pytorch_zip(bytes: &[u8], entries: &[ZipEntryInfo]) -> Result<Model
             if entry.name.contains("/data/") && !entry.name.ends_with('/') {
                 tensors.push(TensorInfo {
                     name: entry.name.clone(),
-                    type_text: format!("bytes[{}]", entry.uncompressed_size),
+                    tensor_type: TensorType::opaque(format!("bytes[{}]", entry.uncompressed_size)),
                     external: false,
                 });
             }
@@ -128,20 +122,13 @@ pub fn parse_pytorch_zip(bytes: &[u8], entries: &[ZipEntryInfo]) -> Result<Model
     }
 
     let graph = build_hierarchy_graph("state_dict".into(), tensors, Vec::new());
-    Ok(Model {
-        ir_version: 1,
-        producer_name: "PyTorch".into(),
-        producer_version: version_text,
-        domain: "pytorch".into(),
-        model_version: 1,
-        doc_string: String::new(),
-        opsets: vec![Opset {
-            domain: "pytorch".into(),
-            version: 1,
-        }],
+    Ok(Model::new(
+        Format::Pytorch,
+        "PyTorch",
+        version_text,
+        model_metadata(1, "pytorch:1", vec![Attribute::new("domain", "pytorch")], Vec::new()),
         graph,
-        functions: Vec::new(),
-    })
+    ))
 }
 
 /// Parse TorchScript `def forward(self, ...)` Python IR inside `archive/code/*.py`.
@@ -169,7 +156,7 @@ fn parse_torchscript_code(sources: &[String], initializers: Vec<TensorInfo>) -> 
                         if !name.is_empty() && name != "self" {
                             inputs.push(ValueInfo {
                                 name,
-                                type_text: "Tensor".into(),
+                                tensor_type: TensorType::opaque("Tensor"),
                             });
                         }
                     }
@@ -188,7 +175,7 @@ fn parse_torchscript_code(sources: &[String], initializers: Vec<TensorInfo>) -> 
                     if !out_name.is_empty() {
                         outputs.push(ValueInfo {
                             name: out_name,
-                            type_text: "Tensor".into(),
+                            tensor_type: TensorType::opaque("Tensor"),
                         });
                     }
                 }
@@ -251,6 +238,7 @@ fn parse_torchscript_code(sources: &[String], initializers: Vec<TensorInfo>) -> 
                             inputs: node_inputs,
                             outputs: node_outputs,
                             attributes: attrs,
+                            metadata: Vec::new(),
                         });
                     }
                 }
@@ -265,6 +253,7 @@ fn parse_torchscript_code(sources: &[String], initializers: Vec<TensorInfo>) -> 
     Some(Graph {
         name: "TorchScript".into(),
         doc_string: String::new(),
+        kind: GraphKind::Operator,
         nodes,
         inputs,
         outputs,
@@ -646,7 +635,10 @@ fn collect_tensors(prefix: &str, val: &SVal, out: &mut Vec<TensorInfo>) {
             let dims: Vec<String> = shape.iter().map(|d| d.to_string()).collect();
             out.push(TensorInfo {
                 name,
-                type_text: format!("{dtype}[{}]", dims.join(",")),
+                tensor_type: TensorType::new(
+                    DType::parse(dtype),
+                    Some(Shape::from_text(&dims)),
+                ),
                 external: false,
             });
         }
@@ -721,6 +713,9 @@ mod tests {
         assert_eq!(model.producer_name, "PyTorch");
         assert_eq!(model.graph.initializers.len(), 2);
         assert_eq!(model.graph.initializers[0].name, "conv1.weight");
-        assert_eq!(model.graph.initializers[0].type_text, "f32[16,3,3,3]");
+        assert_eq!(
+            model.graph.initializers[0].type_text(),
+            "f32[16,3,3,3]"
+        );
     }
 }

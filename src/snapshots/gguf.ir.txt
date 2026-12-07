@@ -1,19 +1,33 @@
 Model {
-    ir_version: 3,
+    format: Gguf,
     producer_name: "GGUF",
     producer_version: "v3",
-    domain: "llama",
-    model_version: 3,
-    doc_string: "",
-    opsets: [
-        Opset {
-            domain: "gguf.llama",
-            version: 3,
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "3",
+        },
+        Attribute {
+            name: "opsets",
+            value: "gguf.llama:3",
+        },
+        Attribute {
+            name: "domain",
+            value: "llama",
+        },
+        Attribute {
+            name: "architecture",
+            value: "llama",
+        },
+        Attribute {
+            name: "model_version",
+            value: "3",
         },
     ],
     graph: Graph {
         name: "Tiny-Llama",
         doc_string: "",
+        kind: Module,
         nodes: [
             Node {
                 name: "token_embd",
@@ -43,6 +57,7 @@ Model {
                         value: "f16[4096,32000]",
                     },
                 ],
+                metadata: [],
             },
             Node {
                 name: "blk.0.attn_q",
@@ -65,6 +80,7 @@ Model {
                         value: "q4_k[4096,4096]",
                     },
                 ],
+                metadata: [],
             },
             Node {
                 name: "output",
@@ -87,46 +103,154 @@ Model {
                         value: "q6_k[4096,32000]",
                     },
                 ],
+                metadata: [],
             },
         ],
         inputs: [],
         outputs: [
             ValueInfo {
                 name: "output:out",
-                type_text: "q6_k[4096,32000]",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q6_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
             },
         ],
         initializers: [
             TensorInfo {
                 name: "token_embd.weight",
-                type_text: "f16[4096,32000]",
+                tensor_type: TensorType {
+                    dtype: F16,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
                 external: false,
             },
             TensorInfo {
                 name: "blk.0.attn_q.weight",
-                type_text: "q4_k[4096,4096]",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q4_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    4096,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
                 external: false,
             },
             TensorInfo {
                 name: "output.weight",
-                type_text: "q6_k[4096,32000]",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q6_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
                 external: false,
             },
         ],
         value_info: [
             ValueInfo {
                 name: "token_embd:out",
-                type_text: "f16[4096,32000]",
+                tensor_type: TensorType {
+                    dtype: F16,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
             },
             ValueInfo {
                 name: "blk.0.attn_q:out",
-                type_text: "q4_k[4096,4096]",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q4_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    4096,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
             },
             ValueInfo {
                 name: "output:out",
-                type_text: "q6_k[4096,32000]",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q6_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
             },
         ],
     },
-    functions: [],
 }

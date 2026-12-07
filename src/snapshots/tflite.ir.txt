@@ -1,19 +1,29 @@
 Model {
-    ir_version: 3,
+    format: Tflite,
     producer_name: "TFLite",
     producer_version: "v3",
-    domain: "tflite",
-    model_version: 3,
-    doc_string: "",
-    opsets: [
-        Opset {
-            domain: "tflite",
-            version: 3,
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "3",
+        },
+        Attribute {
+            name: "opsets",
+            value: "tflite:3",
+        },
+        Attribute {
+            name: "doc_string",
+            value: "",
+        },
+        Attribute {
+            name: "model_version",
+            value: "3",
         },
     ],
     graph: Graph {
         name: "tfl_net",
         doc_string: "",
+        kind: Operator,
         nodes: [
             Node {
                 name: "op_0",
@@ -22,6 +32,7 @@ Model {
                 inputs: [],
                 outputs: [],
                 attributes: [],
+                metadata: [],
             },
         ],
         inputs: [],
@@ -29,5 +40,4 @@ Model {
         initializers: [],
         value_info: [],
     },
-    functions: [],
 }
