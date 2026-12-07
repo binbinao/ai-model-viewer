@@ -484,7 +484,8 @@ fn order_groups(groups: &mut [Vec<usize>], preds: &[Vec<usize>], succs: &[Vec<us
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::onnx::{parse_model, tiny_model_bytes};
+    use crate::format::parse_model;
+    use crate::onnx::tiny_model_bytes;
 
     #[test]
     fn relu_sits_above_add_and_weights_stay_off_canvas() {

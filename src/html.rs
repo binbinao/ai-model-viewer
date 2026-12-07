@@ -793,8 +793,9 @@ fn escape(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::format::parse_model;
     use crate::layout::layout;
-    use crate::onnx::{parse_model, tiny_model_bytes};
+    use crate::onnx::tiny_model_bytes;
 
     #[test]
     fn page_names_the_operators() {

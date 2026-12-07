@@ -1,4 +1,5 @@
 mod cli;
+mod format;
 pub mod gguf;
 mod hierarchy;
 mod html;
@@ -17,7 +18,7 @@ mod zip_read;
 mod golden;
 
 pub use cli::run;
-pub use onnx::parse_model;
+pub use format::parse_model;
 pub use ir::{Model, ParseError};
 
 pub fn graph_page(bytes: &[u8], show_weights: bool) -> Result<String, ParseError> {

@@ -1,7 +1,7 @@
+use crate::format::parse_model;
 use crate::html::render_html;
 use crate::ir::ParseError;
 use crate::layout::layout;
-use crate::onnx::parse_model;
 use std::env;
 use std::fmt;
 use std::fs;

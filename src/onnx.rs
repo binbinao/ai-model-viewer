@@ -4,55 +4,10 @@
 //! Tensor storage (`raw_data`, typed data arrays, external files) is skipped;
 //! only names, dtypes, and shapes are kept.
 
-use crate::gguf;
-use crate::ir::{
-    Attribute, Function, Graph, Model, Node, Opset, ParseError, TensorInfo, ValueInfo,
-};
-use crate::keras;
+use crate::ir::{Attribute, Function, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
 use crate::proto::{each_field, packed_f32, packed_varints, utf8, Field, ProtoError};
-use crate::pytorch;
-use crate::safetensors;
-use crate::tf_pb;
-use crate::tflite;
-use crate::zip_read;
 
-pub fn parse_model(bytes: &[u8]) -> Result<Model, ParseError> {
-    if bytes.is_empty() {
-        return Err(ParseError::Message("文件是空的".into()));
-    }
-    // 1. Check magic numbers and unambiguous headers first
-    if gguf::looks_like_gguf(bytes) {
-        return gguf::parse_gguf(bytes).map_err(ParseError::Message);
-    }
-    if tflite::looks_like_tflite(bytes) {
-        return tflite::parse_tflite(bytes).map_err(ParseError::Message);
-    }
-    if keras::looks_like_hdf5(bytes) {
-        return keras::parse_keras(bytes).map_err(ParseError::Message);
-    }
-    if zip_read::looks_like_zip(bytes) {
-        let entries = zip_read::list_zip_entries(bytes).map_err(ParseError::Message)?;
-        if keras::looks_like_keras_zip(&entries) && !pytorch::looks_like_pytorch_zip(&entries) {
-            return keras::parse_keras_zip(bytes, &entries).map_err(ParseError::Message);
-        }
-        return pytorch::parse_pytorch_zip(bytes, &entries).map_err(ParseError::Message);
-    }
-    if pytorch::looks_like_pt_stream(bytes) {
-        return pytorch::parse_pytorch(bytes).map_err(ParseError::Message);
-    }
-    if safetensors::looks_like_safetensors(bytes) {
-        return safetensors::parse_safetensors(bytes).map_err(ParseError::Message);
-    }
-    if keras::looks_like_keras_json(bytes) {
-        return keras::parse_keras(bytes).map_err(ParseError::Message);
-    }
-
-    if looks_like_text(bytes) {
-        return Err(ParseError::Message(
-            "这是文本，不是支持的二进制或 JSON 模型格式".into(),
-        ));
-    }
-
+pub fn parse_onnx_fields(bytes: &[u8]) -> Result<(Model, bool), ProtoError> {
     let mut model = Model {
         ir_version: 0,
         producer_name: String::new(),
@@ -66,7 +21,7 @@ pub fn parse_model(bytes: &[u8]) -> Result<Model, ParseError> {
     };
     let mut saw_graph = false;
 
-    let proto_res = each_field(bytes, |field, value| {
+    each_field(bytes, |field, value| {
         match (field, value) {
             (1, Field::Varint(v)) => model.ir_version = v as i64,
             (2, Field::Bytes(b)) => model.producer_name = utf8(b),
@@ -83,30 +38,8 @@ pub fn parse_model(bytes: &[u8]) -> Result<Model, ParseError> {
             _ => {}
         }
         Ok(())
-    });
-
-    if proto_res.is_ok() && saw_graph {
-        return Ok(model);
-    }
-
-    // Try TensorFlow GraphDef / SavedModel (.pb)
-    if let Ok(tf_model) = tf_pb::parse_tf_pb(bytes) {
-        return Ok(tf_model);
-    }
-
-    if let Err(err) = proto_res {
-        return Err(err.into());
-    }
-    Err(ParseError::Message(
-        "无法识别模型格式（支持 ONNX、Safetensors、GGUF、TFLite、PyTorch、TensorFlow GraphDef、Keras）".into(),
-    ))
-}
-
-fn looks_like_text(bytes: &[u8]) -> bool {
-    let head = &bytes[..bytes.len().min(64)];
-    head.iter()
-        .all(|b| b.is_ascii_graphic() || b.is_ascii_whitespace())
-        && head.windows(3).any(|w| w == b"ir_" || w == b"gra")
+    })?;
+    Ok((model, saw_graph))
 }
 
 fn parse_opset(buf: &[u8]) -> Result<Opset, ProtoError> {
@@ -503,6 +436,7 @@ pub fn tiny_model_bytes() -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::format::parse_model;
 
     #[test]
     fn parses_tiny_model_and_skips_weight_bytes() {
