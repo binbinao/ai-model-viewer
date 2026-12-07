@@ -8,7 +8,7 @@
 
 use crate::hierarchy::build_hierarchy_graph;
 use crate::json::{parse_json, JsonValue};
-use crate::onnx::{Attribute, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
+use crate::ir::{Attribute, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
 use crate::zip_read::{list_zip_entries, looks_like_zip, read_zip_entry, ZipEntryInfo};
 
 const HDF5_MAGIC: &[u8; 8] = b"\x89HDF\r\n\x1a\n";

@@ -5,6 +5,9 @@
 //! only names, dtypes, and shapes are kept.
 
 use crate::gguf;
+use crate::ir::{
+    Attribute, Function, Graph, Model, Node, Opset, ParseError, TensorInfo, ValueInfo,
+};
 use crate::keras;
 use crate::proto::{each_field, packed_f32, packed_varints, utf8, Field, ProtoError};
 use crate::pytorch;
@@ -12,130 +15,40 @@ use crate::safetensors;
 use crate::tf_pb;
 use crate::tflite;
 use crate::zip_read;
-use std::fmt;
 
-#[derive(Debug)]
-pub struct Model {
-    pub ir_version: i64,
-    pub producer_name: String,
-    pub producer_version: String,
-    pub domain: String,
-    pub model_version: i64,
-    pub doc_string: String,
-    pub opsets: Vec<Opset>,
-    pub graph: Graph,
-    pub functions: Vec<Function>,
-}
-
-#[derive(Debug)]
-pub struct Opset {
-    pub domain: String,
-    pub version: i64,
-}
-
-#[derive(Debug)]
-pub struct Function {
-    pub name: String,
-    pub domain: String,
-    pub node_count: usize,
-}
-
-#[derive(Debug, Default)]
-pub struct Graph {
-    pub name: String,
-    pub doc_string: String,
-    pub nodes: Vec<Node>,
-    pub inputs: Vec<ValueInfo>,
-    pub outputs: Vec<ValueInfo>,
-    pub initializers: Vec<TensorInfo>,
-    pub value_info: Vec<ValueInfo>,
-}
-
-#[derive(Debug)]
-pub struct Node {
-    pub name: String,
-    pub op_type: String,
-    pub domain: String,
-    pub inputs: Vec<String>,
-    pub outputs: Vec<String>,
-    pub attributes: Vec<Attribute>,
-}
-
-#[derive(Debug, Clone)]
-pub struct Attribute {
-    pub name: String,
-    pub value: String,
-}
-
-#[derive(Debug, Clone)]
-pub struct ValueInfo {
-    pub name: String,
-    pub type_text: String,
-}
-
-#[derive(Debug, Clone)]
-pub struct TensorInfo {
-    pub name: String,
-    pub type_text: String,
-    pub external: bool,
-}
-
-#[derive(Debug)]
-pub enum OnnxError {
-    Proto(ProtoError),
-    Message(String),
-}
-
-impl fmt::Display for OnnxError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Proto(err) => write!(f, "{err}"),
-            Self::Message(message) => write!(f, "{message}"),
-        }
-    }
-}
-
-impl std::error::Error for OnnxError {}
-
-impl From<ProtoError> for OnnxError {
-    fn from(err: ProtoError) -> Self {
-        Self::Proto(err)
-    }
-}
-
-pub fn parse_model(bytes: &[u8]) -> Result<Model, OnnxError> {
+pub fn parse_model(bytes: &[u8]) -> Result<Model, ParseError> {
     if bytes.is_empty() {
-        return Err(OnnxError::Message("文件是空的".into()));
+        return Err(ParseError::Message("文件是空的".into()));
     }
     // 1. Check magic numbers and unambiguous headers first
     if gguf::looks_like_gguf(bytes) {
-        return gguf::parse_gguf(bytes).map_err(OnnxError::Message);
+        return gguf::parse_gguf(bytes).map_err(ParseError::Message);
     }
     if tflite::looks_like_tflite(bytes) {
-        return tflite::parse_tflite(bytes).map_err(OnnxError::Message);
+        return tflite::parse_tflite(bytes).map_err(ParseError::Message);
     }
     if keras::looks_like_hdf5(bytes) {
-        return keras::parse_keras(bytes).map_err(OnnxError::Message);
+        return keras::parse_keras(bytes).map_err(ParseError::Message);
     }
     if zip_read::looks_like_zip(bytes) {
-        let entries = zip_read::list_zip_entries(bytes).map_err(OnnxError::Message)?;
+        let entries = zip_read::list_zip_entries(bytes).map_err(ParseError::Message)?;
         if keras::looks_like_keras_zip(&entries) && !pytorch::looks_like_pytorch_zip(&entries) {
-            return keras::parse_keras_zip(bytes, &entries).map_err(OnnxError::Message);
+            return keras::parse_keras_zip(bytes, &entries).map_err(ParseError::Message);
         }
-        return pytorch::parse_pytorch_zip(bytes, &entries).map_err(OnnxError::Message);
+        return pytorch::parse_pytorch_zip(bytes, &entries).map_err(ParseError::Message);
     }
     if pytorch::looks_like_pt_stream(bytes) {
-        return pytorch::parse_pytorch(bytes).map_err(OnnxError::Message);
+        return pytorch::parse_pytorch(bytes).map_err(ParseError::Message);
     }
     if safetensors::looks_like_safetensors(bytes) {
-        return safetensors::parse_safetensors(bytes).map_err(OnnxError::Message);
+        return safetensors::parse_safetensors(bytes).map_err(ParseError::Message);
     }
     if keras::looks_like_keras_json(bytes) {
-        return keras::parse_keras(bytes).map_err(OnnxError::Message);
+        return keras::parse_keras(bytes).map_err(ParseError::Message);
     }
 
     if looks_like_text(bytes) {
-        return Err(OnnxError::Message(
+        return Err(ParseError::Message(
             "这是文本，不是支持的二进制或 JSON 模型格式".into(),
         ));
     }
@@ -184,7 +97,7 @@ pub fn parse_model(bytes: &[u8]) -> Result<Model, OnnxError> {
     if let Err(err) = proto_res {
         return Err(err.into());
     }
-    Err(OnnxError::Message(
+    Err(ParseError::Message(
         "无法识别模型格式（支持 ONNX、Safetensors、GGUF、TFLite、PyTorch、TensorFlow GraphDef、Keras）".into(),
     ))
 }

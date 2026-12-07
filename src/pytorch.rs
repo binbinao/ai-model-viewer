@@ -7,7 +7,7 @@
 //! 2. Legacy binary tensor stream files (`.pt` / `.bin`)
 
 use crate::hierarchy::build_hierarchy_graph;
-use crate::onnx::{Attribute, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
+use crate::ir::{Attribute, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
 use crate::zip_read::{list_zip_entries, looks_like_zip, read_zip_entry, ZipEntryInfo};
 use std::collections::HashMap;
 

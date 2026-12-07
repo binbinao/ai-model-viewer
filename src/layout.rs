@@ -4,7 +4,7 @@
 //! weight tensor per parameter; drawing each of them hides the operator graph.
 //! Their dtype and shape still show up on the operator that reads them.
 
-use crate::onnx::{Model, TensorInfo, ValueInfo};
+use crate::ir::{Model, TensorInfo, ValueInfo};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -212,7 +212,7 @@ pub fn layout(model: &Model, show_weights: bool) -> Scene {
     place(nodes, edges)
 }
 
-fn type_index(graph: &crate::onnx::Graph) -> HashMap<String, String> {
+fn type_index(graph: &crate::ir::Graph) -> HashMap<String, String> {
     let mut types = HashMap::new();
     let remember = |types: &mut HashMap<String, String>, info: &ValueInfo| {
         if !info.name.is_empty() && !info.type_text.is_empty() {

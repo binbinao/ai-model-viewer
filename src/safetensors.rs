@@ -6,7 +6,7 @@
 
 use crate::hierarchy::build_hierarchy_graph;
 use crate::json::{parse_json, JsonValue};
-use crate::onnx::{Attribute, Model, Opset, TensorInfo};
+use crate::ir::{Attribute, Model, Opset, TensorInfo};
 
 pub fn looks_like_safetensors(bytes: &[u8]) -> bool {
     if bytes.len() < 10 {

@@ -2,7 +2,7 @@
 //! are all in this file so the viewer has no network dependency.
 
 use crate::layout::{estimate_text_px, Kind, Scene, SceneNode};
-use crate::onnx::Model;
+use crate::ir::Model;
 
 pub fn render_html(model: &Model, scene: &Scene) -> String {
     let title = if model.graph.name.is_empty() {

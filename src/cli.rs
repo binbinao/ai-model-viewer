@@ -1,6 +1,7 @@
 use crate::html::render_html;
+use crate::ir::ParseError;
 use crate::layout::layout;
-use crate::onnx::{parse_model, OnnxError};
+use crate::onnx::parse_model;
 use std::env;
 use std::fmt;
 use std::fs;
@@ -11,17 +12,17 @@ use std::process::Command;
 #[derive(Debug)]
 pub enum CliError {
     Usage(String),
-    Onnx(OnnxError),
+    Parse(ParseError),
     Io(io::Error),
 }
 
 impl fmt::Display for CliError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Usage(message) | Self::Onnx(OnnxError::Message(message)) => {
+            Self::Usage(message) | Self::Parse(ParseError::Message(message)) => {
                 write!(f, "{message}")
             }
-            Self::Onnx(OnnxError::Proto(err)) => write!(f, "{err}"),
+            Self::Parse(ParseError::Proto(err)) => write!(f, "{err}"),
             Self::Io(err) => write!(f, "{err}"),
         }
     }
@@ -29,9 +30,9 @@ impl fmt::Display for CliError {
 
 impl std::error::Error for CliError {}
 
-impl From<OnnxError> for CliError {
-    fn from(err: OnnxError) -> Self {
-        Self::Onnx(err)
+impl From<ParseError> for CliError {
+    fn from(err: ParseError) -> Self {
+        Self::Parse(err)
     }
 }
 
@@ -173,7 +174,7 @@ fn default_output(input: &Path) -> Result<PathBuf, CliError> {
     Ok(env::current_dir()?.join(name))
 }
 
-pub fn render_text(model: &crate::onnx::Model) -> String {
+pub fn render_text(model: &crate::ir::Model) -> String {
     let mut lines = Vec::new();
     let name = if model.graph.name.is_empty() {
         "(unnamed)"

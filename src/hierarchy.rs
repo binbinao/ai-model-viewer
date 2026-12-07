@@ -3,7 +3,7 @@
 //! Groups flat tensor names like `model.layers.0.self_attn.q_proj.weight` into
 //! topological module nodes and connects sequential blocks into a readable graph.
 
-use crate::onnx::{Attribute, Graph, Node, TensorInfo, ValueInfo};
+use crate::ir::{Attribute, Graph, Node, TensorInfo, ValueInfo};
 
 /// Synthesize an operator graph from a list of named weight tensors by grouping
 /// them along hierarchical prefixes and linking sequential blocks.

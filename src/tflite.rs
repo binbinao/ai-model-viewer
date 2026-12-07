@@ -3,7 +3,7 @@
 //! Decodes `tflite.Model` (identifier `"TFL3"`) directly from the FlatBuffers
 //! vtable layout without pulling in external FlatBuffers codegen crates.
 
-use crate::onnx::{Attribute, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
+use crate::ir::{Attribute, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
 
 pub fn looks_like_tflite(bytes: &[u8]) -> bool {
     bytes.len() >= 8 && (&bytes[4..8] == b"TFL3" || &bytes[4..8] == b"TFL2")

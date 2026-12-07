@@ -4,7 +4,7 @@
 //! tensor info directory without reading the aligned weight payload.
 
 use crate::hierarchy::build_hierarchy_graph;
-use crate::onnx::{Attribute, Model, Opset, TensorInfo};
+use crate::ir::{Attribute, Model, Opset, TensorInfo};
 
 pub fn looks_like_gguf(bytes: &[u8]) -> bool {
     bytes.len() >= 4 && &bytes[..4] == b"GGUF"

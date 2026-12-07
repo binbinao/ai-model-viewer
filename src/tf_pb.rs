@@ -3,7 +3,7 @@
 //! Supports both raw `GraphDef` files (repeated `NodeDef` at field 1) and
 //! `SavedModel` wrappers (`MetaGraphDef` at field 2 -> `GraphDef` at field 1).
 
-use crate::onnx::{Attribute, Function, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
+use crate::ir::{Attribute, Function, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
 use crate::proto::{each_field, packed_f32, packed_varints, utf8, Field, ProtoError};
 
 pub fn parse_tf_pb(bytes: &[u8]) -> Result<Model, String> {
