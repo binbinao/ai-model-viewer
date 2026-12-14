@@ -1,0 +1,256 @@
+Model {
+    format: Gguf,
+    producer_name: "GGUF",
+    producer_version: "v3",
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "3",
+        },
+        Attribute {
+            name: "opsets",
+            value: "gguf.llama:3",
+        },
+        Attribute {
+            name: "domain",
+            value: "llama",
+        },
+        Attribute {
+            name: "architecture",
+            value: "llama",
+        },
+        Attribute {
+            name: "model_version",
+            value: "3",
+        },
+    ],
+    graph: Graph {
+        name: "Tiny-Llama",
+        doc_string: "",
+        kind: Module,
+        nodes: [
+            Node {
+                name: "token_embd",
+                op_type: "Embedding",
+                domain: "",
+                inputs: [
+                    "token_embd.weight",
+                ],
+                outputs: [
+                    "token_embd:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "general.architecture",
+                        value: "\"llama\"",
+                    },
+                    Attribute {
+                        name: "general.name",
+                        value: "\"Tiny-Llama\"",
+                    },
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "f16[4096,32000]",
+                    },
+                ],
+                metadata: [],
+            },
+            Node {
+                name: "blk.0.attn_q",
+                op_type: "Attention",
+                domain: "",
+                inputs: [
+                    "token_embd:out",
+                    "blk.0.attn_q.weight",
+                ],
+                outputs: [
+                    "blk.0.attn_q:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "q4_k[4096,4096]",
+                    },
+                ],
+                metadata: [],
+            },
+            Node {
+                name: "output",
+                op_type: "Linear",
+                domain: "",
+                inputs: [
+                    "blk.0.attn_q:out",
+                    "output.weight",
+                ],
+                outputs: [
+                    "output:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "q6_k[4096,32000]",
+                    },
+                ],
+                metadata: [],
+            },
+        ],
+        inputs: [],
+        outputs: [
+            ValueInfo {
+                name: "output:out",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q6_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "token_embd.weight",
+                tensor_type: TensorType {
+                    dtype: F16,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+                external: false,
+            },
+            TensorInfo {
+                name: "blk.0.attn_q.weight",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q4_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    4096,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+                external: false,
+            },
+            TensorInfo {
+                name: "output.weight",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q6_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+                external: false,
+            },
+        ],
+        value_info: [
+            ValueInfo {
+                name: "token_embd:out",
+                tensor_type: TensorType {
+                    dtype: F16,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+            ValueInfo {
+                name: "blk.0.attn_q:out",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q4_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    4096,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+            ValueInfo {
+                name: "output:out",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "q6_k",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4096,
+                                ),
+                                Fixed(
+                                    32000,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+        ],
+    },
+}

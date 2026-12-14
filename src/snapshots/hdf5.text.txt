@@ -1,0 +1,7 @@
+graph h5_net
+ir 3  producer Keras HDF5 h5
+opset keras:3
+inputs 1   initializers 2   nodes 1   outputs 1
+  in   fc1_input f32[1,128]
+  out fc1 
+  Dense fc1

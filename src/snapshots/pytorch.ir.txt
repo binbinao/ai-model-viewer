@@ -1,0 +1,182 @@
+Model {
+    format: Pytorch,
+    producer_name: "PyTorch",
+    producer_version: "v3",
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "1",
+        },
+        Attribute {
+            name: "opsets",
+            value: "pytorch:1",
+        },
+        Attribute {
+            name: "domain",
+            value: "pytorch",
+        },
+    ],
+    graph: Graph {
+        name: "state_dict",
+        doc_string: "",
+        kind: Module,
+        nodes: [
+            Node {
+                name: "conv1",
+                op_type: "Conv",
+                domain: "",
+                inputs: [
+                    "conv1.weight",
+                ],
+                outputs: [
+                    "conv1:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "f32[16,3,3,3]",
+                    },
+                ],
+                metadata: [],
+            },
+            Node {
+                name: "fc",
+                op_type: "Linear",
+                domain: "",
+                inputs: [
+                    "conv1:out",
+                    "fc.weight",
+                ],
+                outputs: [
+                    "fc:out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "tensors",
+                        value: "1",
+                    },
+                    Attribute {
+                        name: "weight",
+                        value: "f32[10,16]",
+                    },
+                ],
+                metadata: [],
+            },
+        ],
+        inputs: [],
+        outputs: [
+            ValueInfo {
+                name: "fc:out",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    10,
+                                ),
+                                Fixed(
+                                    16,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "conv1.weight",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    16,
+                                ),
+                                Fixed(
+                                    3,
+                                ),
+                                Fixed(
+                                    3,
+                                ),
+                                Fixed(
+                                    3,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+                external: false,
+            },
+            TensorInfo {
+                name: "fc.weight",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    10,
+                                ),
+                                Fixed(
+                                    16,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+                external: false,
+            },
+        ],
+        value_info: [
+            ValueInfo {
+                name: "conv1:out",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    16,
+                                ),
+                                Fixed(
+                                    3,
+                                ),
+                                Fixed(
+                                    3,
+                                ),
+                                Fixed(
+                                    3,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+            ValueInfo {
+                name: "fc:out",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    10,
+                                ),
+                                Fixed(
+                                    16,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+        ],
+    },
+}

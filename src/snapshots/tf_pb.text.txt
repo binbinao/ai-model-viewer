@@ -1,0 +1,8 @@
+graph GraphDef
+ir 1  producer TensorFlow GraphDef
+opset tf:1
+inputs 1   initializers 1   nodes 2   outputs 1
+  in   x 
+  out y 
+  MatMul matmul
+  Relu y

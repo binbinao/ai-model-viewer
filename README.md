@@ -7,8 +7,8 @@
 | 格式 | 扩展名 | 解析方式 |
 |---|---|---|
 | **ONNX** | `.onnx` | 读取二进制 `ModelProto`，解析计算图算子、输入输出、权重与属性 |
-| **Safetensors** | `.safetensors` | 读取 JSON 头部，按层命名自动聚类为层级节点图并统计张量形状与 dtype |
-| **GGUF** | `.gguf` | 读取 GGUF v1–v3 头部、架构元数据（`general.*`）与量化张量目录，生成层级模块图 |
+| **Safetensors** | `.safetensors` | 读取 JSON 头部，按张量命名前缀自动聚类为模块图并统计张量形状与 dtype |
+| **GGUF** | `.gguf` | 读取 GGUF v1–v3 头部、架构元数据（`general.*`）与量化张量目录，生成模块图 |
 | **TensorFlow Lite** | `.tflite` | 直接解析 FlatBuffers（`TFL3`/`TFL2`）子图、算子码、输入输出与常量缓冲 |
 | **PyTorch / TorchScript** | `.pt`, `.pth`, `.bin` | 解析 ZIP 归档中的 TorchScript `code/*.py` 计算图或静态提取 `state_dict` 张量树 |
 | **TensorFlow GraphDef / SavedModel** | `.pb` | 读取 `GraphDef` 或 `SavedModel` 中的 `NodeDef` 拓扑与属性 |
@@ -44,6 +44,6 @@ open "dist/AI Model Viewer.app" --args path/to/model.onnx
 
 ## 限制
 
-- 静态布局遇到环时，环上的算子放在同一层，不再逐层展开。
-- 纯权重检查点（如 `.safetensors`、`.gguf` 或仅含 `state_dict` 的 `.pt`）按张量命名前缀自动合成为层级模块图。
+- 静态布局遇到环时，环上的算子放在同一布局层，不再逐层展开。
+- 纯权重检查点（如 `.safetensors`、`.gguf` 或仅含 `state_dict` 的 `.pt`）按张量命名前缀自动合成为模块图；图的种类由文件内容决定，而非扩展名。
 - 属性里的大张量和子图只显示类型或 `<graph>`。

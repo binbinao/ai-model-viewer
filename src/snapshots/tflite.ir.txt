@@ -1,0 +1,43 @@
+Model {
+    format: Tflite,
+    producer_name: "TFLite",
+    producer_version: "v3",
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "3",
+        },
+        Attribute {
+            name: "opsets",
+            value: "tflite:3",
+        },
+        Attribute {
+            name: "doc_string",
+            value: "",
+        },
+        Attribute {
+            name: "model_version",
+            value: "3",
+        },
+    ],
+    graph: Graph {
+        name: "tfl_net",
+        doc_string: "",
+        kind: Operator,
+        nodes: [
+            Node {
+                name: "op_0",
+                op_type: "CONV_2D",
+                domain: "",
+                inputs: [],
+                outputs: [],
+                attributes: [],
+                metadata: [],
+            },
+        ],
+        inputs: [],
+        outputs: [],
+        initializers: [],
+        value_info: [],
+    },
+}

@@ -3,7 +3,10 @@
 //! Decodes `tflite.Model` (identifier `"TFL3"`) directly from the FlatBuffers
 //! vtable layout without pulling in external FlatBuffers codegen crates.
 
-use crate::onnx::{Attribute, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
+use crate::ir::{
+    model_metadata, Attribute, DType, Format, Graph, GraphKind, Model, Node, Shape, TensorInfo,
+    TensorType, ValueInfo,
+};
 
 pub fn looks_like_tflite(bytes: &[u8]) -> bool {
     bytes.len() >= 8 && (&bytes[4..8] == b"TFL3" || &bytes[4..8] == b"TFL2")
@@ -78,24 +81,25 @@ pub fn parse_tflite(bytes: &[u8]) -> Result<Model, String> {
         graph.name = "main".into();
     }
 
-    Ok(Model {
-        ir_version: version as i64,
-        producer_name: "TFLite".into(),
-        producer_version: if description.is_empty() {
+    Ok(Model::new(
+        Format::Tflite,
+        "TFLite",
+        if description.is_empty() {
             format!("v{version}")
         } else {
             description.clone()
         },
-        domain: "tflite".into(),
-        model_version: version as i64,
-        doc_string: description,
-        opsets: vec![Opset {
-            domain: "tflite".into(),
-            version: version as i64,
-        }],
+        model_metadata(
+            version as i64,
+            format!("tflite:{version}"),
+            vec![
+                Attribute::new("doc_string", description.clone()),
+                Attribute::new("model_version", version.to_string()),
+            ],
+            Vec::new(),
+        ),
         graph,
-        functions: Vec::new(),
-    })
+    ))
 }
 
 fn parse_subgraph(
@@ -120,7 +124,7 @@ fn parse_subgraph(
 
     struct TflTensor {
         name: String,
-        type_text: String,
+        tensor_type: TensorType,
         buffer: u32,
         is_variable: bool,
     }
@@ -149,10 +153,13 @@ fn parse_subgraph(
                 .unwrap_or_else(|| format!("tensor_{i}"));
             let is_variable = fb.field_u8(t_table, 5, 0)? != 0;
             let dtype = tfl_dtype_name(elem_type);
-            let type_text = format!("{dtype}[{}]", shape.join(","));
+            let tensor_type = TensorType::new(
+                DType::parse(dtype),
+                Some(Shape::from_text(&shape)),
+            );
             tensors.push(TflTensor {
                 name: raw_name,
-                type_text,
+                tensor_type,
                 buffer,
                 is_variable,
             });
@@ -215,6 +222,7 @@ fn parse_subgraph(
                 inputs,
                 outputs,
                 attributes,
+                metadata: Vec::new(),
             });
         }
     }
@@ -225,7 +233,7 @@ fn parse_subgraph(
             if let Some(t) = tensors.get(idx as usize) {
                 inputs.push(ValueInfo {
                     name: t.name.clone(),
-                    type_text: t.type_text.clone(),
+                    tensor_type: t.tensor_type.clone(),
                 });
             }
         }
@@ -237,7 +245,7 @@ fn parse_subgraph(
             if let Some(t) = tensors.get(idx as usize) {
                 outputs.push(ValueInfo {
                     name: t.name.clone(),
-                    type_text: t.type_text.clone(),
+                    tensor_type: t.tensor_type.clone(),
                 });
             }
         }
@@ -253,19 +261,20 @@ fn parse_subgraph(
         if is_const {
             initializers.push(TensorInfo {
                 name: t.name.clone(),
-                type_text: t.type_text.clone(),
+                tensor_type: t.tensor_type.clone(),
                 external: false,
             });
         }
         value_info.push(ValueInfo {
             name: t.name,
-            type_text: t.type_text,
+            tensor_type: t.tensor_type,
         });
     }
 
     Ok(Graph {
         name,
         doc_string: String::new(),
+        kind: GraphKind::Operator,
         nodes,
         inputs,
         outputs,

@@ -4,7 +4,7 @@
 //! weight tensor per parameter; drawing each of them hides the operator graph.
 //! Their dtype and shape still show up on the operator that reads them.
 
-use crate::onnx::{Model, TensorInfo, ValueInfo};
+use crate::ir::{Model, TensorInfo, ValueInfo};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -74,7 +74,7 @@ pub fn layout(model: &Model, show_weights: bool) -> Scene {
             }
             let idx = nodes.len();
             producer.insert(tensor.name.clone(), idx);
-            let mut draft = Draft::value(Kind::Initializer, &tensor.name, tensor.type_text.clone());
+            let mut draft = Draft::value(Kind::Initializer, &tensor.name, tensor.type_text());
             if tensor.external {
                 draft.detail.push("external: 数据在外部文件".into());
             }
@@ -96,7 +96,7 @@ pub fn layout(model: &Model, show_weights: bool) -> Scene {
         let mut weights = Vec::new();
         for input in &node.inputs {
             if let Some(tensor) = initializers.get(input.as_str()) {
-                let mut label = format!("{} {}", tensor.name, tensor.type_text);
+                let mut label = format!("{} {}", tensor.name, tensor.type_text());
                 if tensor.external {
                     label.push_str(" external");
                 }
@@ -123,6 +123,9 @@ pub fn layout(model: &Model, show_weights: bool) -> Scene {
         }
         if !node.domain.is_empty() {
             detail.push(format!("domain: {}", node.domain));
+        }
+        for entry in &node.metadata {
+            detail.push(format!("{}: {}", entry.name, entry.value));
         }
         for input in &node.inputs {
             if input.is_empty() {
@@ -200,7 +203,7 @@ pub fn layout(model: &Model, show_weights: bool) -> Scene {
         nodes.push(Draft::value(
             Kind::Output,
             &output.name,
-            output.type_text.clone(),
+            output.type_text(),
         ));
         if let Some(from) = producer.get(output.name.as_str()) {
             if *from != to {
@@ -212,11 +215,12 @@ pub fn layout(model: &Model, show_weights: bool) -> Scene {
     place(nodes, edges)
 }
 
-fn type_index(graph: &crate::onnx::Graph) -> HashMap<String, String> {
+fn type_index(graph: &crate::ir::Graph) -> HashMap<String, String> {
     let mut types = HashMap::new();
     let remember = |types: &mut HashMap<String, String>, info: &ValueInfo| {
-        if !info.name.is_empty() && !info.type_text.is_empty() {
-            types.insert(info.name.clone(), info.type_text.clone());
+        let text = info.type_text();
+        if !info.name.is_empty() && !text.is_empty() {
+            types.insert(info.name.clone(), text);
         }
     };
     for info in graph
@@ -229,17 +233,18 @@ fn type_index(graph: &crate::onnx::Graph) -> HashMap<String, String> {
     }
     for tensor in &graph.initializers {
         if !tensor.name.is_empty() {
-            types.insert(tensor.name.clone(), tensor.type_text.clone());
+            types.insert(tensor.name.clone(), tensor.type_text());
         }
     }
     types
 }
 
 fn type_of(types: &HashMap<String, String>, info: &ValueInfo) -> String {
-    if info.type_text.is_empty() {
+    let text = info.type_text();
+    if text.is_empty() {
         types.get(&info.name).cloned().unwrap_or_default()
     } else {
-        info.type_text.clone()
+        text
     }
 }
 
@@ -484,7 +489,8 @@ fn order_groups(groups: &mut [Vec<usize>], preds: &[Vec<usize>], succs: &[Vec<us
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::onnx::{parse_model, tiny_model_bytes};
+    use crate::format::parse_model;
+    use crate::onnx::tiny_model_bytes;
 
     #[test]
     fn relu_sits_above_add_and_weights_stay_off_canvas() {

@@ -3,7 +3,10 @@
 //! Supports both raw `GraphDef` files (repeated `NodeDef` at field 1) and
 //! `SavedModel` wrappers (`MetaGraphDef` at field 2 -> `GraphDef` at field 1).
 
-use crate::onnx::{Attribute, Function, Graph, Model, Node, Opset, TensorInfo, ValueInfo};
+use crate::ir::{
+    model_metadata, Attribute, DType, Format, Graph, GraphKind, Model, Node, Shape, TensorInfo,
+    TensorType, ValueInfo,
+};
 use crate::proto::{each_field, packed_f32, packed_varints, utf8, Field, ProtoError};
 
 pub fn parse_tf_pb(bytes: &[u8]) -> Result<Model, String> {
@@ -39,7 +42,13 @@ pub fn parse_tf_pb(bytes: &[u8]) -> Result<Model, String> {
         let mut model = parse_graph_def(&gd_bytes).map_err(|e| e.to_string())?;
         model.producer_name = "TensorFlow SavedModel".into();
         if sm_version > 0 {
-            model.ir_version = sm_version;
+            if let Some(entry) = model
+                .metadata
+                .iter_mut()
+                .find(|a| a.name == "ir_version")
+            {
+                entry.value = sm_version.to_string();
+            }
         }
         return Ok(model);
     }
@@ -119,11 +128,11 @@ fn parse_graph_def(bytes: &[u8]) -> Result<Model, ProtoError> {
     let mut consumed = std::collections::HashSet::new();
 
     for raw in raw_nodes {
-        let type_text = raw.type_text();
-        if !type_text.is_empty() {
+        let tensor_type = raw.tensor_type();
+        if !tensor_type.to_string().is_empty() {
             value_info.push(ValueInfo {
                 name: raw.name.clone(),
-                type_text: type_text.clone(),
+                tensor_type: tensor_type.clone(),
             });
         }
         for inp in &raw.inputs {
@@ -134,13 +143,13 @@ fn parse_graph_def(bytes: &[u8]) -> Result<Model, ProtoError> {
             "Placeholder" | "PlaceholderWithDefault" => {
                 inputs.push(ValueInfo {
                     name: raw.name,
-                    type_text,
+                    tensor_type,
                 });
             }
             "Const" => {
                 initializers.push(TensorInfo {
                     name: raw.name,
-                    type_text,
+                    tensor_type,
                     external: false,
                 });
             }
@@ -148,10 +157,15 @@ fn parse_graph_def(bytes: &[u8]) -> Result<Model, ProtoError> {
                 nodes.push(Node {
                     name: raw.name.clone(),
                     op_type: raw.op,
-                    domain: raw.device,
                     inputs: raw.inputs,
                     outputs: vec![raw.name],
                     attributes: raw.attributes,
+                    domain: String::new(),
+                    metadata: if raw.device.is_empty() {
+                        Vec::new()
+                    } else {
+                        vec![Attribute::new("device", raw.device)]
+                    },
                 });
             }
         }
@@ -165,42 +179,44 @@ fn parse_graph_def(bytes: &[u8]) -> Result<Model, ProtoError> {
                 let ty = value_info
                     .iter()
                     .find(|v| v.name == *out)
-                    .map(|v| v.type_text.clone())
-                    .unwrap_or_default();
+                    .map(|v| v.tensor_type.clone())
+                    .unwrap_or_else(|| TensorType::opaque(""));
                 outputs.push(ValueInfo {
                     name: out.clone(),
-                    type_text: ty,
+                    tensor_type: ty,
                 });
             }
         }
     }
 
-    Ok(Model {
-        ir_version: producer.max(1),
-        producer_name: "TensorFlow".into(),
-        producer_version: if producer > 0 {
+    Ok(Model::new(
+        Format::Tensorflow,
+        "TensorFlow",
+        if producer > 0 {
             format!("GraphDef v{producer}")
         } else {
             "GraphDef".into()
         },
-        domain: "tensorflow".into(),
-        model_version: producer,
-        doc_string: String::new(),
-        opsets: vec![Opset {
-            domain: "tf".into(),
-            version: producer.max(1),
-        }],
-        graph: Graph {
+        model_metadata(
+            producer.max(1),
+            format!("tf:{}", producer.max(1)),
+            vec![
+                Attribute::new("domain", "tensorflow"),
+                Attribute::new("model_version", producer.to_string()),
+            ],
+            functions,
+        ),
+        Graph {
             name: "GraphDef".into(),
             doc_string: String::new(),
+            kind: GraphKind::Operator,
             nodes,
             inputs,
             outputs,
             initializers,
             value_info,
         },
-        functions,
-    })
+    ))
 }
 
 struct TfNode {
@@ -214,12 +230,17 @@ struct TfNode {
 }
 
 impl TfNode {
-    fn type_text(&self) -> String {
+    fn tensor_type(&self) -> TensorType {
         match (self.dtype, &self.shape) {
-            (Some(dt), Some(dims)) => format!("{dt}[{}]", dims.join(",")),
-            (Some(dt), None) => dt.to_string(),
-            (None, Some(dims)) => format!("?[{}]", dims.join(",")),
-            (None, None) => String::new(),
+            (Some(dt), Some(dims)) => {
+                TensorType::new(DType::parse(dt), Some(Shape::from_text(dims)))
+            }
+            (Some(dt), None) => TensorType::new(DType::parse(dt), None),
+            (None, Some(dims)) => TensorType::new(
+                DType::Other("?".into()),
+                Some(Shape::from_text(dims)),
+            ),
+            (None, None) => TensorType::opaque(""),
         }
     }
 }
@@ -388,7 +409,7 @@ fn parse_attr_list(buf: &[u8]) -> Result<String, ProtoError> {
     Ok(format!("[{}]", items.into_iter().take(6).collect::<Vec<_>>().join(", ")))
 }
 
-fn parse_function_library(buf: &[u8]) -> Result<Vec<Function>, ProtoError> {
+fn parse_function_library(buf: &[u8]) -> Result<Vec<Attribute>, ProtoError> {
     let mut out = Vec::new();
     each_field(buf, |field, value| {
         if field == 1 {
@@ -412,11 +433,10 @@ fn parse_function_library(buf: &[u8]) -> Result<Vec<Function>, ProtoError> {
                     }
                     Ok(())
                 })?;
-                out.push(Function {
-                    name,
-                    domain: "tf.function".into(),
-                    node_count,
-                });
+                out.push(Attribute::new(
+                    "function",
+                    format!("tf.function {name} ({node_count} nodes)"),
+                ));
             }
         }
         Ok(())
@@ -466,7 +486,9 @@ pub fn tiny_tf_pb_bytes() -> Vec<u8> {
     };
     let mut gd = field_bytes(1, &nodedef("x", "Placeholder", &[]));
     gd.extend(field_bytes(1, &nodedef("w", "Const", &[])));
-    gd.extend(field_bytes(1, &nodedef("matmul", "MatMul", &["x", "w"])));
+    let mut matmul = nodedef("matmul", "MatMul", &["x", "w"]);
+    matmul.extend(field_str(4, "/device:CPU:0"));
+    gd.extend(field_bytes(1, &matmul));
     gd.extend(field_bytes(1, &nodedef("y", "Relu", &["matmul"])));
     gd
 }

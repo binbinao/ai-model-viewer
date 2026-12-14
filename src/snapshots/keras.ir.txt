@@ -1,0 +1,119 @@
+Model {
+    format: Keras,
+    producer_name: "Keras",
+    producer_version: "3.5.0",
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "3",
+        },
+        Attribute {
+            name: "opsets",
+            value: "keras:3",
+        },
+        Attribute {
+            name: "doc_string",
+            value: "class_name=Sequential",
+        },
+        Attribute {
+            name: "model_version",
+            value: "1",
+        },
+    ],
+    graph: Graph {
+        name: "tiny_seq",
+        doc_string: "",
+        kind: Operator,
+        nodes: [
+            Node {
+                name: "conv2d_1",
+                op_type: "Conv2D",
+                domain: "keras",
+                inputs: [
+                    "img_in",
+                ],
+                outputs: [
+                    "conv2d_1",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "activation",
+                        value: "\"relu\"",
+                    },
+                    Attribute {
+                        name: "filters",
+                        value: "16",
+                    },
+                    Attribute {
+                        name: "kernel_size",
+                        value: "[3, 3]",
+                    },
+                ],
+                metadata: [],
+            },
+            Node {
+                name: "dense_out",
+                op_type: "Dense",
+                domain: "keras",
+                inputs: [
+                    "conv2d_1",
+                ],
+                outputs: [
+                    "dense_out",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "activation",
+                        value: "\"softmax\"",
+                    },
+                    Attribute {
+                        name: "units",
+                        value: "10",
+                    },
+                ],
+                metadata: [],
+            },
+        ],
+        inputs: [
+            ValueInfo {
+                name: "img_in",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "float32",
+                    ),
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    1,
+                                ),
+                                Fixed(
+                                    28,
+                                ),
+                                Fixed(
+                                    28,
+                                ),
+                                Fixed(
+                                    1,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+        ],
+        outputs: [
+            ValueInfo {
+                name: "dense_out",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "",
+                    ),
+                    shape: None,
+                },
+            },
+        ],
+        initializers: [],
+        value_info: [],
+    },
+}

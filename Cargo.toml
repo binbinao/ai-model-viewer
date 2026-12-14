@@ -2,7 +2,7 @@
 name = "ai-model-viewer"
 version = "0.1.0"
 edition = "2021"
-description = "ONNX graph viewer. Reads ModelProto from the public ONNX spec and draws the graph."
+description = "Multi-format AI model graph viewer. Reads model structure or weight metadata and renders an interactive standalone HTML graph."
 license = "MIT"
 publish = false
 

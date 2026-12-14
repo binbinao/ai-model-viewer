@@ -1,0 +1,7 @@
+graph state_dict
+ir 1  producer PyTorch v3
+opset pytorch:1
+inputs 0   initializers 2   nodes 2   outputs 1
+  out fc:out f32[10,16]
+  Conv conv1
+  Linear fc

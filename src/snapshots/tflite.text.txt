@@ -1,0 +1,5 @@
+graph tfl_net
+ir 3  producer TFLite v3
+opset tflite:3
+inputs 0   initializers 0   nodes 1   outputs 0
+  CONV_2D op_0

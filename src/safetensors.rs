@@ -6,7 +6,7 @@
 
 use crate::hierarchy::build_hierarchy_graph;
 use crate::json::{parse_json, JsonValue};
-use crate::onnx::{Attribute, Model, Opset, TensorInfo};
+use crate::ir::{model_metadata, Attribute, DType, Format, Model, Shape, TensorInfo, TensorType};
 
 pub fn looks_like_safetensors(bytes: &[u8]) -> bool {
     if bytes.len() < 10 {
@@ -66,7 +66,6 @@ pub fn parse_safetensors(bytes: &[u8]) -> Result<Model, String> {
             .get("dtype")
             .and_then(JsonValue::as_str)
             .ok_or_else(|| format!("Safetensors 张量 {key} 缺少 dtype"))?;
-        let dtype = normalize_dtype(dtype_raw);
         let shape: Vec<String> = entry
             .get("shape")
             .and_then(JsonValue::as_array)
@@ -79,30 +78,31 @@ pub fn parse_safetensors(bytes: &[u8]) -> Result<Model, String> {
             })
             .collect();
 
-        let type_text = format!("{dtype}[{}]", shape.join(","));
+        let tensor_type = TensorType::new(
+            DType::parse(normalize_dtype(dtype_raw)),
+            Some(Shape::from_text(&shape)),
+        );
         tensors.push(TensorInfo {
             name: key.clone(),
-            type_text,
+            tensor_type,
             external: false,
         });
     }
 
     let graph = build_hierarchy_graph("safetensors".into(), tensors, metadata_attrs);
 
-    Ok(Model {
-        ir_version: 1,
-        producer_name: "Safetensors".into(),
+    Ok(Model::new(
+        Format::Safetensors,
+        "Safetensors",
         producer_version,
-        domain: "safetensors".into(),
-        model_version: 1,
-        doc_string: doc_parts.join(", "),
-        opsets: vec![Opset {
-            domain: "safetensors".into(),
-            version: 1,
-        }],
+        model_metadata(
+            1,
+            "safetensors:1",
+            vec![Attribute::new("doc_string", doc_parts.join(", "))],
+            Vec::new(),
+        ),
         graph,
-        functions: Vec::new(),
-    })
+    ))
 }
 
 fn normalize_dtype(raw: &str) -> &str {

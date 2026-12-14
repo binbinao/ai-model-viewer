@@ -1,0 +1,136 @@
+Model {
+    format: Onnx,
+    producer_name: "ai-model-viewer-test",
+    producer_version: "",
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "9",
+        },
+        Attribute {
+            name: "opsets",
+            value: "ai.onnx:18",
+        },
+        Attribute {
+            name: "domain",
+            value: "",
+        },
+        Attribute {
+            name: "model_version",
+            value: "0",
+        },
+    ],
+    graph: Graph {
+        name: "tiny",
+        doc_string: "",
+        kind: Operator,
+        nodes: [
+            Node {
+                name: "relu1",
+                op_type: "Relu",
+                domain: "",
+                inputs: [
+                    "x",
+                ],
+                outputs: [
+                    "h",
+                ],
+                attributes: [],
+                metadata: [],
+            },
+            Node {
+                name: "add1",
+                op_type: "Add",
+                domain: "",
+                inputs: [
+                    "h",
+                    "w",
+                ],
+                outputs: [
+                    "y",
+                ],
+                attributes: [
+                    Attribute {
+                        name: "axis",
+                        value: "1",
+                    },
+                ],
+                metadata: [],
+            },
+        ],
+        inputs: [
+            ValueInfo {
+                name: "x",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    1,
+                                ),
+                                Fixed(
+                                    4,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+            ValueInfo {
+                name: "w",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+        ],
+        outputs: [
+            ValueInfo {
+                name: "y",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    1,
+                                ),
+                                Fixed(
+                                    4,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "w",
+                tensor_type: TensorType {
+                    dtype: F32,
+                    shape: Some(
+                        Shape(
+                            [
+                                Fixed(
+                                    4,
+                                ),
+                            ],
+                        ),
+                    ),
+                },
+                external: false,
+            },
+        ],
+        value_info: [],
+    },
+}

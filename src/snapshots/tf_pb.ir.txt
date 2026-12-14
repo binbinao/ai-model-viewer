@@ -1,0 +1,97 @@
+Model {
+    format: Tensorflow,
+    producer_name: "TensorFlow",
+    producer_version: "GraphDef",
+    metadata: [
+        Attribute {
+            name: "ir_version",
+            value: "1",
+        },
+        Attribute {
+            name: "opsets",
+            value: "tf:1",
+        },
+        Attribute {
+            name: "domain",
+            value: "tensorflow",
+        },
+        Attribute {
+            name: "model_version",
+            value: "0",
+        },
+    ],
+    graph: Graph {
+        name: "GraphDef",
+        doc_string: "",
+        kind: Operator,
+        nodes: [
+            Node {
+                name: "matmul",
+                op_type: "MatMul",
+                domain: "",
+                inputs: [
+                    "x",
+                    "w",
+                ],
+                outputs: [
+                    "matmul",
+                ],
+                attributes: [],
+                metadata: [
+                    Attribute {
+                        name: "device",
+                        value: "/device:CPU:0",
+                    },
+                ],
+            },
+            Node {
+                name: "y",
+                op_type: "Relu",
+                domain: "",
+                inputs: [
+                    "matmul",
+                ],
+                outputs: [
+                    "y",
+                ],
+                attributes: [],
+                metadata: [],
+            },
+        ],
+        inputs: [
+            ValueInfo {
+                name: "x",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "",
+                    ),
+                    shape: None,
+                },
+            },
+        ],
+        outputs: [
+            ValueInfo {
+                name: "y",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "",
+                    ),
+                    shape: None,
+                },
+            },
+        ],
+        initializers: [
+            TensorInfo {
+                name: "w",
+                tensor_type: TensorType {
+                    dtype: Other(
+                        "",
+                    ),
+                    shape: None,
+                },
+                external: false,
+            },
+        ],
+        value_info: [],
+    },
+}

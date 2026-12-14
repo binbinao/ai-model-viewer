@@ -1,0 +1,8 @@
+graph Tiny-Llama
+ir 3  producer GGUF v3
+opset gguf.llama:3
+inputs 0   initializers 3   nodes 3   outputs 1
+  out output:out q6_k[4096,32000]
+  Embedding token_embd
+  Attention blk.0.attn_q
+  Linear output
